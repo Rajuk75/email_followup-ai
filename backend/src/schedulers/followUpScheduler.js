@@ -12,6 +12,13 @@ function buildFollowUpBody(followUp, thread) {
   return `Hi,\n\nJust following up on my previous email regarding "${thread.subject}". Let me know if you had a chance to review it.\n\nBest regards`;
 }
 
+function getRecipientEmail(thread) {
+  const myEmail = thread.account.emailAddress.toLowerCase();
+  const participants = Array.isArray(thread.participants) ? thread.participants : [];
+  const otherParticipant = participants.find((p) => p.toLowerCase() !== myEmail);
+  return otherParticipant || thread.messages?.[0]?.toEmail || null;
+}
+
 async function runFollowUpSender() {
   if (isFollowUpRunning) {
     logger.debug("followUpScheduler.js >>>> Previous follow-up run still active, skipping");
@@ -34,12 +41,7 @@ async function runFollowUpSender() {
           continue;
         }
 
-        const recipient =
-          (Array.isArray(thread.participants) &&
-            thread.participants.find(
-              (p) => p.toLowerCase() !== thread.account.emailAddress.toLowerCase()
-            )) ||
-          thread.messages?.[0]?.toEmail;
+        const recipient = getRecipientEmail(thread);
 
         if (!recipient) {
           logger.warn(`followUpScheduler.js >>>> No recipient found for thread ${thread.id}`);

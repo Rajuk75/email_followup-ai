@@ -8,6 +8,8 @@ export default {
   LOG_MAX_FILES: process.env.LOG_MAX_FILES || "14d",
   DATABASE_URL: process.env.DATABASE_URL || "",
   TOKEN_ENCRYPTION_KEY: process.env.TOKEN_ENCRYPTION_KEY || "",
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY || "",
+  GEMINI_MODEL: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
   JWT: {
     ACCESS_SECRET: process.env.JWT_ACCESS_SECRET || "dev_access_secret_change_me",
     REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || "dev_refresh_secret_change_me",
