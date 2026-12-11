@@ -1,0 +1,24 @@
+enum AccountStatus {
+  active
+  disconnected
+}
+
+model EmailAccount {
+  id                    String        @id @default(uuid())
+  userId                String        @map("user_id")
+  provider              String        @default("gmail")
+  emailAddress          String        @map("email_address")
+  accessToken           String?       @map("access_token")
+  encryptedRefreshToken String?       @map("encrypted_refresh_token")
+  tokenExpiry           DateTime?     @map("token_expiry")
+  lastHistoryId         String?       @map("last_history_id")
+  status                AccountStatus @default(active)
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  threads EmailThread[]
+
+  @@unique([userId, emailAddress])
+  @@map("email_accounts")
+}

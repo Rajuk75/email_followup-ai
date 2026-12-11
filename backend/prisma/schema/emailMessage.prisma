@@ -1,0 +1,28 @@
+enum MessageType {
+  initial
+  followup
+  reply
+}
+
+model EmailMessage {
+  id             String      @id @default(uuid())
+  userId         String      @map("user_id")
+  threadId       String      @map("thread_id")
+  gmailMessageId String      @map("gmail_message_id")
+  rfcMessageId   String?     @map("rfc_message_id")
+  fromEmail      String      @map("from_email")
+  toEmail        String      @map("to_email")
+  bodyText       String?     @map("body_text")
+  snippet        String?
+  messageType    MessageType @default(initial) @map("message_type")
+  isFromMe       Boolean     @default(false) @map("is_from_me")
+  sentAt         DateTime?   @map("sent_at")
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  thread EmailThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@unique([threadId, gmailMessageId])
+  @@index([userId, sentAt])
+  @@map("email_messages")
+}

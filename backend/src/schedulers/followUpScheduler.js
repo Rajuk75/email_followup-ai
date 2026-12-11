@@ -1,0 +1,89 @@
+import logger from "../utils/logger.js";
+import gmailConnectService from "../modules/gmailConnect/gmailConnect.service.js";
+import gmailRepo from "../modules/gmail/gmail.repo.js";
+import gmailService from "../modules/gmail/gmail.service.js";
+
+const FOLLOWUP_INTERVAL_MS = 60 * 1000; // Every 60 seconds
+let isFollowUpRunning = false;
+let followUpTimer = null;
+
+function buildFollowUpBody(followUp, thread) {
+  if (followUp.aiDraftReply) return followUp.aiDraftReply;
+  return `Hi,\n\nJust following up on my previous email regarding "${thread.subject}". Let me know if you had a chance to review it.\n\nBest regards`;
+}
+
+async function runFollowUpSender() {
+  if (isFollowUpRunning) {
+    logger.debug("followUpScheduler.js >>>> Previous follow-up run still active, skipping");
+    return;
+  }
+
+  isFollowUpRunning = true;
+  try {
+    const dueFollowUps = await gmailRepo.getDueFollowUps(new Date());
+    if (dueFollowUps.length === 0) {
+      logger.debug("followUpScheduler.js >>>> No due follow-ups at this time");
+      return;
+    }
+
+    for (const followUp of dueFollowUps) {
+      try {
+        const { thread } = followUp;
+        if (thread.category !== "waiting_for_reply") {
+          await gmailRepo.markFollowUpResolved(followUp.id);
+          continue;
+        }
+
+        const recipient =
+          (Array.isArray(thread.participants) &&
+            thread.participants.find(
+              (p) => p.toLowerCase() !== thread.account.emailAddress.toLowerCase()
+            )) ||
+          thread.messages?.[0]?.toEmail;
+
+        if (!recipient) {
+          logger.warn(`followUpScheduler.js >>>> No recipient found for thread ${thread.id}`);
+          continue;
+        }
+
+        const authClient = gmailConnectService.buildAuthorizedClient(thread.account);
+        const bodyText = buildFollowUpBody(followUp, thread);
+        const lastMessage = thread.messages?.[0];
+
+        const sent = await gmailService.replyToEmail(authClient, {
+          to: recipient,
+          subject: thread.subject,
+          body: bodyText,
+          threadId: thread.gmailThreadId,
+          messageId: lastMessage?.rfcMessageId || undefined,
+        });
+
+        await gmailRepo.recordFollowUpSent({
+          followUp,
+          thread,
+          gmailMessageId: sent.id,
+          rfcMessageId: sent.rfcMessageId || null,
+          fromEmail: thread.account.emailAddress,
+          toEmail: recipient,
+          bodyText,
+        });
+      } catch (itemErr) {
+        logger.error(
+          `followUpScheduler.js >>>> Failed follow-up ${followUp.id}: ${itemErr.message}`
+        );
+      }
+    }
+  } catch (err) {
+    logger.error(`followUpScheduler.js >>>> Follow-up worker failed: ${err.message}`);
+  } finally {
+    isFollowUpRunning = false;
+  }
+}
+
+export function startFollowUpScheduler() {
+  if (followUpTimer) return;
+  logger.info(
+    `followUpScheduler.js >>>> Auto Follow-up worker started (interval: ${FOLLOWUP_INTERVAL_MS / 1000}s)`
+  );
+  followUpTimer = setInterval(runFollowUpSender, FOLLOWUP_INTERVAL_MS);
+}

@@ -1,0 +1,23 @@
+enum ReminderStatus {
+  pending
+  sent
+  done
+}
+
+model Reminder {
+  id        String         @id @default(uuid())
+  userId    String         @map("user_id")
+  threadId  String?        @map("thread_id")
+  title     String
+  remindAt  DateTime       @map("remind_at")
+  channel   String         @default("dashboard")
+  status    ReminderStatus @default(pending)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  thread EmailThread? @relation(fields: [threadId], references: [id], onDelete: SetNull)
+
+  @@index([status, remindAt])
+  @@map("reminders")
+}

@@ -1,0 +1,28 @@
+enum FollowUpStatus {
+  pending
+  reminded
+  resolved
+  snoozed
+  cancelled
+}
+
+model FollowUp {
+  id           String         @id @default(uuid())
+  userId       String         @map("user_id")
+  threadId     String         @map("thread_id")
+  dueAt        DateTime       @map("due_at")
+  intervalDays Int            @default(2) @map("interval_days")
+  sendHour     Int            @default(9) @map("send_hour")
+  maxAttempts  Int            @default(3) @map("max_attempts")
+  status       FollowUpStatus @default(pending)
+  aiDraftReply String?        @map("ai_draft_reply")
+  attemptCount Int            @default(0) @map("attempt_count")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  thread EmailThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([status, dueAt])
+  @@map("follow_ups")
+}

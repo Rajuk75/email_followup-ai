@@ -1,0 +1,39 @@
+enum ThreadCategory {
+  needs_reply
+  waiting_for_reply
+  fyi
+  newsletter
+}
+
+enum PriorityLevel {
+  high
+  medium
+  low
+}
+
+model EmailThread {
+  id              String         @id @default(uuid())
+  userId          String         @map("user_id")
+  accountId       String         @map("account_id")
+  gmailThreadId   String         @map("gmail_thread_id")
+  subject         String
+  participants    Json?
+  aiSummary       String?        @map("ai_summary")
+  category        ThreadCategory @default(fyi)
+  priority        PriorityLevel  @default(medium)
+  lastMessageAt   DateTime?      @map("last_message_at")
+  lastSenderEmail String?        @map("last_sender_email")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account   EmailAccount   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  messages  EmailMessage[]
+  followUps FollowUp[]
+  reminders Reminder[]
+
+  @@unique([accountId, gmailThreadId])
+  @@index([userId, category])
+  @@index([accountId, category])
+  @@map("email_threads")
+}
