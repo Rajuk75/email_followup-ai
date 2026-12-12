@@ -91,6 +91,70 @@ class GmailRepo {
     return { thread, message, followUp };
   }
 
+  async findThreadWithMessages(userId, threadId) {
+    return prisma.emailThread.findFirst({
+      where: { id: threadId, userId },
+      include: {
+        messages: {
+          orderBy: { sentAt: "asc" },
+        },
+      },
+    });
+  }
+
+  async saveOutgoingReplyRecord({
+    userId,
+    accountId,
+    gmailThreadId,
+    gmailMessageId,
+    rfcMessageId = null,
+    fromEmail,
+    toEmail,
+    bodyText,
+  }) {
+    const now = new Date();
+    const thread = await prisma.emailThread.findUnique({
+      where: {
+        accountId_gmailThreadId: {
+          accountId,
+          gmailThreadId,
+        },
+      },
+    });
+
+    if (!thread) {
+      return null;
+    }
+
+    const [message] = await prisma.$transaction([
+      prisma.emailMessage.create({
+        data: {
+          userId,
+          threadId: thread.id,
+          gmailMessageId,
+          rfcMessageId,
+          fromEmail,
+          toEmail,
+          bodyText,
+          snippet: bodyText.slice(0, 140),
+          messageType: "reply",
+          isFromMe: true,
+          sentAt: now,
+        },
+      }),
+      prisma.emailThread.update({
+        where: { id: thread.id },
+        data: {
+          category: "waiting_for_reply",
+          lastMessageAt: now,
+          lastSenderEmail: fromEmail,
+        },
+      }),
+    ]);
+
+    return message;
+  }
+
   async listTrackedMailsByUser(userId) {
     return prisma.emailThread.findMany({
       where: { userId },
@@ -182,8 +246,7 @@ class GmailRepo {
           include: {
             account: true,
             messages: {
-              orderBy: { sentAt: "desc" },
-              take: 1,
+              orderBy: { sentAt: "asc" },
             },
           },
         },
@@ -197,6 +260,20 @@ class GmailRepo {
       where: { id: followUpId },
       data: { status: "resolved" },
     });
+  }
+
+  async claimDueFollowUp(followUpId, now = new Date()) {
+    // Atomic row-level lease (5 min) prevents duplicate sends across multiple workers
+    const leaseUntil = new Date(now.getTime() + 5 * 60 * 1000);
+    const res = await prisma.followUp.updateMany({
+      where: {
+        id: followUpId,
+        status: "pending",
+        dueAt: { lte: now },
+      },
+      data: { dueAt: leaseUntil },
+    });
+    return res.count === 1;
   }
 
   async recordFollowUpSent({

@@ -28,7 +28,7 @@ export default function DashboardLayout({ allowedRoles, children }) {
   return (
     <ProtectedRoute allowedRoles={allowedRoles}>
       {(user) => (
-        <div className="flex min-h-screen bg-[#F4F5F7]">
+        <div className="flex h-screen overflow-hidden bg-[#F4F5F7]">
           <Sidebar
             role={user.role}
             isOpen={sidebarOpen}
@@ -36,14 +36,14 @@ export default function DashboardLayout({ allowedRoles, children }) {
             onClose={() => setSidebarOpen(false)}
           />
 
-          <div className="flex min-w-0 flex-1 flex-col gap-5 p-3 sm:p-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-hidden p-3 sm:p-4">
             <Header
               user={user}
               onToggleSidebar={handleToggleSidebar}
               onLogout={handleLogout}
             />
 
-            <main className="flex-1 px-1 sm:px-2">{children}</main>
+            <main className="flex-1 overflow-y-auto px-1 pb-4 sm:px-2">{children}</main>
           </div>
         </div>
       )}

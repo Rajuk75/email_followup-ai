@@ -8,3 +8,12 @@ export async function sendTrackedMail(payload) {
   });
   return res.data;
 }
+
+export async function draftEmailWithAi(payload) {
+  const res = await callApi({
+    endpoint: "ai/draft-email",
+    method: "POST",
+    body: payload,
+  });
+  return res.data;
+}

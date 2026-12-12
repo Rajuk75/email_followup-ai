@@ -78,6 +78,8 @@ class GmailController {
       }
 
       const sentMessage = await gmailService.replyToEmail(conn.authClient, {
+        userId: req.user.id,
+        account: conn.account,
         to,
         subject,
         body,

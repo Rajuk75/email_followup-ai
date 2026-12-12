@@ -10,6 +10,7 @@ import userRouter from "./modules/users/user.routes.js";
 import authRouter from "./modules/auth/auth.routes.js";
 import gmailConnectRouter from "./modules/gmailConnect/gmailConnect.routes.js";
 import gmailRouter from "./modules/gmail/gmail.routes.js";
+import aiRouter from "./modules/ai/ai.routes.js";
 import { startEmailSyncScheduler } from "./schedulers/emailSyncScheduler.js";
 import { startFollowUpScheduler } from "./schedulers/followUpScheduler.js";
 
@@ -61,6 +62,7 @@ app.use("/v1", userRouter);
 app.use("/v1", authRouter);
 app.use("/v1", gmailConnectRouter);
 app.use("/v1", gmailRouter);
+app.use("/v1", aiRouter);
 
 app.use((req, res) => {
   logger.warn(`server.js >>>> 404 Not Found: ${req.method} ${req.path}`);

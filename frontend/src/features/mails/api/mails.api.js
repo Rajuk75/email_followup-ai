@@ -60,3 +60,12 @@ export async function replyToTrackedMail(payload) {
   });
   return res.data;
 }
+
+export async function generateAiReply(threadId) {
+  const res = await callApi({
+    endpoint: "ai/generate-reply",
+    method: "POST",
+    body: { threadId },
+  });
+  return res.data;
+}

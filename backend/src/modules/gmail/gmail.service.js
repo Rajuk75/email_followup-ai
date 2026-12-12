@@ -147,6 +147,8 @@ class GmailService {
         messages: t.messages.map((m) => ({
           id: m.id,
           messageType: m.messageType,
+          isFromMe: m.isFromMe,
+          rfcMessageId: m.rfcMessageId,
           from: m.isFromMe ? "You" : m.fromEmail,
           text: this.stripQuotedReply(m.bodyText || m.snippet || ""),
           time: m.sentAt ? m.sentAt.toLocaleString() : "",
@@ -155,7 +157,7 @@ class GmailService {
     });
   }
 
-  async replyToEmail(authClient, { to, subject, body, threadId, messageId }) {
+  async replyToEmail(authClient, { userId, account, to, subject, body, threadId, messageId }) {
     logger.debug(
       `gmail.service.js >>>> Sending reply to: ${to}, threadId: ${threadId}`
     );
@@ -188,6 +190,19 @@ class GmailService {
     });
     const sentRfcMessageId =
       this.extractHeader(sentMeta.data.payload?.headers, "Message-ID") || null;
+
+    if (userId && account) {
+      await gmailRepo.saveOutgoingReplyRecord({
+        userId,
+        accountId: account.id,
+        gmailThreadId: threadId,
+        gmailMessageId: res.data.id,
+        rfcMessageId: sentRfcMessageId,
+        fromEmail: account.emailAddress,
+        toEmail: to,
+        bodyText: body,
+      });
+    }
 
     logger.info(
       `gmail.service.js >>>> Reply sent in thread ${threadId}, id: ${res.data.id}`

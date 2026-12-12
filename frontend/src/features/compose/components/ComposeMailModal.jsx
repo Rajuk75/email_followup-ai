@@ -26,9 +26,16 @@ export function ComposeMailForm({ onSuccess, onCancel }) {
     setMaxAttempts,
     sending,
     handleSend,
+    aiPrompt,
+    setAiPrompt,
+    tone,
+    setTone,
+    generatingAi,
+    handleGenerateWithAi,
   } = useComposeMail(onSuccess);
 
   const [showCcBcc, setShowCcBcc] = useState(false);
+  const [showAiBox, setShowAiBox] = useState(true);
 
   return (
     <form onSubmit={handleSend} className="space-y-4">
@@ -81,6 +88,51 @@ export function ComposeMailForm({ onSuccess, onCancel }) {
           </div>
         </div>
       )}
+
+      <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-slate-700">
+            ✨ Write with AI
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowAiBox((prev) => !prev)}
+            className="text-xs font-medium text-blue-600 hover:underline"
+          >
+            {showAiBox ? "Hide" : "Open"}
+          </button>
+        </div>
+
+        {showAiBox && (
+          <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              type="text"
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              placeholder="e.g. Send project proposal & ask for a 15-min call this week"
+              className={INPUT_CLS}
+            />
+            <select
+              value={tone}
+              onChange={(e) => setTone(e.target.value)}
+              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none sm:w-36"
+            >
+              <option value="professional">Professional</option>
+              <option value="friendly">Friendly</option>
+              <option value="concise">Concise</option>
+              <option value="persuasive">Persuasive</option>
+            </select>
+            <button
+              type="button"
+              onClick={handleGenerateWithAi}
+              disabled={generatingAi}
+              className="shrink-0 rounded-md bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+            >
+              {generatingAi ? "Generating..." : "Generate"}
+            </button>
+          </div>
+        )}
+      </div>
 
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">

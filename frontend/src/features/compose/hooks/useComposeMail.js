@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { sendTrackedMail } from "../api/compose.api";
+import { draftEmailWithAi, sendTrackedMail } from "../api/compose.api";
 import { showError, showSuccess } from "@/utils/notification";
 
 export function useComposeMail(onSuccess) {
@@ -14,6 +14,31 @@ export function useComposeMail(onSuccess) {
   const [sendHour, setSendHour] = useState(9);
   const [maxAttempts, setMaxAttempts] = useState(3);
   const [sending, setSending] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [tone, setTone] = useState("professional");
+  const [generatingAi, setGeneratingAi] = useState(false);
+
+  async function handleGenerateWithAi() {
+    if (!aiPrompt.trim()) {
+      showError("Please enter what you want the email to say");
+      return;
+    }
+
+    setGeneratingAi(true);
+    try {
+      const res = await draftEmailWithAi({
+        requirement: aiPrompt.trim(),
+        tone,
+      });
+      if (res?.data?.subject) setSubject(res.data.subject);
+      if (res?.data?.body) setBody(res.data.body);
+      showSuccess("AI draft generated!");
+    } catch (err) {
+      showError(err.message || "Failed to generate AI draft");
+    } finally {
+      setGeneratingAi(false);
+    }
+  }
 
   async function handleSend(e) {
     e.preventDefault();
@@ -62,5 +87,11 @@ export function useComposeMail(onSuccess) {
     setMaxAttempts,
     sending,
     handleSend,
+    aiPrompt,
+    setAiPrompt,
+    tone,
+    setTone,
+    generatingAi,
+    handleGenerateWithAi,
   };
 }

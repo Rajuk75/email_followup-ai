@@ -17,7 +17,7 @@ class LlmClient {
     }
   }
 
-  async generateText({ systemPrompt, userPrompt, temperature = 0.4 }) {
+  async generateText({ systemPrompt, userPrompt, temperature = 0.4, responseMimeType }) {
     if (!this.ai) {
       throw new Error("GEMINI_API_KEY is not configured in .env");
     }
@@ -25,6 +25,9 @@ class LlmClient {
     const generationConfig = { temperature };
     if (systemPrompt) {
       generationConfig.systemInstruction = systemPrompt;
+    }
+    if (responseMimeType) {
+      generationConfig.responseMimeType = responseMimeType;
     }
 
     const response = await this.ai.models.generateContent({

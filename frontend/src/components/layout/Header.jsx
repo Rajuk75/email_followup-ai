@@ -11,7 +11,7 @@ export default function Header({ user, onToggleSidebar, onLogout }) {
     .toUpperCase();
 
   return (
-    <header className="sticky top-3 z-20 flex h-14 items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-4 shadow-xs">
+    <header className="z-20 flex h-14 shrink-0 items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-4 shadow-xs">
       <div className="flex items-center gap-3">
         <button
           type="button"
